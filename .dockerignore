@@ -1,0 +1,39 @@
+# VCS and IDE
+.git
+.gitignore
+.github
+.idea
+.vscode
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Environment files
+.env
+.env.*.local
+
+# Node artifacts (keep built assets available to image)
+node_modules
+npm-debug.log*
+yarn-error.log*
+pnpm-lock.yaml
+
+# Laravel caches/logs/temp (keep vendor available to image)
+bootstrap/cache/*.php
+storage/framework/cache/**/*
+storage/framework/sessions/**/*
+storage/framework/views/**/*
+storage/logs/**/*
+
+# Tests and coverage (not needed in image)
+tests
+.phpunit.result.cache
+coverage
+
+# Dev server artifacts
+public/hot
+
+# Documentation and local guidelines
+*.md
+z_guidelines
