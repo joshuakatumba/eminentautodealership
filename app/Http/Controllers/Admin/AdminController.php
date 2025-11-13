@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Activity;
 use App\Services\ActivityService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 
 class AdminController extends Controller
 {
@@ -20,17 +22,59 @@ class AdminController extends Controller
     {
         $user = auth()->user();
         
-        $request->validate([
+        // Base validation rules
+        $rules = [
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email,' . $user->id,
             'phone' => 'nullable|string|max:20',
             'address' => 'nullable|string',
-        ]);
+        ];
+        
+        // Password validation rules (only if user wants to change password)
+        // Only require password fields if new password is provided
+        if ($request->filled('password')) {
+            $rules['current_password'] = 'required|string';
+            $rules['password'] = ['required', 'confirmed', Password::defaults()];
+        }
+        
+        $request->validate($rules);
+        
+        // Verify current password only if user is attempting to change password
+        if ($request->filled('password')) {
+            if (!$request->filled('current_password') || !Hash::check($request->current_password, $user->password)) {
+                return redirect()->back()
+                    ->withErrors(['current_password' => 'The current password is incorrect.'])
+                    ->withInput();
+            }
+        }
 
-        $user->update($request->only(['name', 'email', 'phone', 'address']));
+        // Store original email for logging
+        $oldEmail = $user->email;
+        
+        // Prepare update data
+        $updateData = [
+            'name' => $request->name,
+            'email' => $request->email,
+            'phone' => $request->phone,
+            'address' => $request->address,
+        ];
+        
+        // Update password if provided
+        if ($request->filled('password')) {
+            $updateData['password'] = Hash::make($request->password);
+        }
+
+        $user->update($updateData);
 
         // Log the profile update
-        ActivityService::log('profile_update', "Updated profile information");
+        $logMessage = "Updated profile information";
+        if ($request->filled('password')) {
+            $logMessage .= " and changed password";
+        }
+        if ($request->email !== $oldEmail) {
+            $logMessage .= " and changed email from " . $oldEmail . " to " . $request->email;
+        }
+        ActivityService::log('profile_update', $logMessage);
 
         return redirect()->back()->with('success', 'Profile updated successfully!');
     }
